@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>FloorOps · Demo</title>
+<style>
+  * { box-sizing: border-box; }
+  html { background: #0a101a; color: #edf4ff; font-family: Avenir, system-ui, sans-serif; }
+  body { margin: 0; min-height: 100svh; background: radial-gradient(ellipse at 45% -20%, #263a56, transparent 65%); }
+  main { width: min(1080px, 100% - 36px); margin: 0 auto; padding: 32px 0 44px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 18px; border-bottom: 1px solid #334258; }
+  .brand { color: #eff6ff; font-size: 21px; font-weight: 800; letter-spacing: -.04em; }
+  h1 { font-size: clamp(31px, 5vw, 56px); letter-spacing: -.06em; line-height: 1.06; margin: 27px 0 8px; }
+  p { margin: 0 0 19px; color: #b5c7dc; font-size: 14px; }
+  video { display: block; width: 100%; border: 1px solid #3e5167; border-radius: 13px; background: #080f16; }
+  a { color: #c4fa89; font-weight: 700; text-underline-offset: 4px; }
+  footer { display: flex; gap: 20px; padding-top: 18px; flex-wrap: wrap; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">FloorOps</span><a href="../">Try the app</a></header>
+<h1>Two demos. One failed kit.</h1>
+<p>XDG Mumbai showcase scenario · Official Even Hub simulator · Simulated Telegram</p>
+<video controls playsinline preload="metadata" poster="floorops-cover.png" aria-label="FloorOps narrated demo">
+  <source src="floorops-demo.mp4" type="video/mp4">
+</video>
+<footer><a href="floorops-demo.mp4" download>Download the MP4</a><a href="https://github.com/kgediya/floorops">Source code</a></footer>
+</main>
+</body>
+</html>
