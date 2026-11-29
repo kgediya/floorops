@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.data/
+.DS_Store
+playwright-report/
+test-results/
+
+dist-package/
+
+# Binary submission assets are distributed with the GitHub release.
+submission/*.mp4
+submission/*.ehpk
+submission/*.png

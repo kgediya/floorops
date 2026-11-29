@@ -1,0 +1,19 @@
+{
+  "name": "XDG Mumbai · XR Showcase",
+  "rooms": [
+    { "id": "studio-a", "name": "Studio A" },
+    { "id": "studio-b", "name": "Studio B" },
+    { "id": "demo-floor", "name": "Demo Floor" }
+  ],
+  "equipment": [
+    { "id": "caster-a", "name": "Cast Kit A", "type": "casting" },
+    { "id": "caster-b", "name": "Cast Kit B", "type": "casting" },
+    { "id": "caster-c", "name": "Cast Kit C", "type": "casting" },
+    { "id": "workshop-kit", "name": "Workshop Kit", "type": "workshop" }
+  ],
+  "activities": [
+    { "id": "workshop", "name": "Spatial Interaction Workshop", "roomId": "studio-a", "equipmentId": "workshop-kit", "start": "14:00", "duration": 35 },
+    { "id": "demo-01", "name": "Hand Tracking Demo", "roomId": "demo-floor", "equipmentId": "caster-a", "start": "14:15", "duration": 10 },
+    { "id": "demo-02", "name": "Spatial Audio Demo", "roomId": "demo-floor", "equipmentId": "caster-a", "start": "14:30", "duration": 10 }
+  ]
+}
