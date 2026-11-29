@@ -6,7 +6,7 @@ The sample event is an XDG Mumbai-style XR showcase with a workshop and two demo
 
 ## Run the demo
 
-Try the [no-install browser demo](https://kgediya.github.io/floorops/) or [watch the recording](https://github.com/kgediya/floorops/releases/tag/v0.1.0).
+Try the [no-install browser demo](https://kgediya.github.io/floorops/) or [watch the recording](https://kgediya.github.io/floorops/watch/).
 
 Requires Node.js 22 or newer and npm. The local demo uses simulated Telegram delivery and needs no accounts or credentials.
 

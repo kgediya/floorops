@@ -50,8 +50,9 @@ No FloorOps code existed in the workspace before this implementation. The Even H
 
 - [Public source repository](https://github.com/kgediya/floorops)
 - [No-install interactive demo](https://kgediya.github.io/floorops/)
-- [Demo video MP4](https://github.com/kgediya/floorops/releases/download/v0.1.0/floorops-demo.mp4). If the form requires a video provider, upload the same MP4 to an accepted provider.
-- [Optional Even Hub package](https://github.com/kgediya/floorops/releases/download/v0.1.0/floorops.ehpk), a self-contained dry-run.
+- [Watch the demo](https://kgediya.github.io/floorops/watch/)
+- [Demo video MP4](https://github.com/kgediya/floorops/releases/download/v0.2.0/floorops-demo.mp4). If the form requires a video provider, upload the same MP4 to an accepted provider.
+- [Optional Even Hub package](https://github.com/kgediya/floorops/releases/download/v0.2.0/floorops.ehpk), a self-contained dry-run.
 - Team: add the DoraHacks team members and their handles in the submission form.
 
 ## Optional API feature requests

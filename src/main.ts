@@ -25,12 +25,18 @@ let formState = '';
 app.innerHTML = `
   <div class="shell">
     <header class="masthead">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>FloorOps</div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>FloorOps <span class="brand-divider"></span><span class="brand-context">Event control</span></div>
       <div class="header-actions"><span class="mode" id="mode">Connecting</span>${standalone ? '' : '<button type="button" data-action="settings" class="icon-button" aria-label="Connection settings">⚙</button>'}</div>
     </header>
     <section class="event-heading">
-      <div><h1 id="event-name">FloorOps</h1></div>
-      <button class="button primary" data-action="open-report">+ Report a change</button>
+      <div><p class="eyebrow">ORGANIZER WORKSPACE</p><h1 id="event-name">FloorOps</h1></div>
+      <button class="button primary report-button" data-action="open-report">+ Report a change</button>
+    </section>
+    <section class="signal-bar" aria-label="Event status">
+      <div class="health"><i aria-hidden="true"></i><strong id="event-health">Connecting</strong></div>
+      <div><span>Active changes</span><strong id="signal-changes">—</strong></div>
+      <div><span>Affected activities</span><strong id="signal-impact">—</strong></div>
+      <div><span>Publication</span><strong id="signal-release">—</strong></div>
     </section>
     <div id="notice" class="notice" role="status" hidden></div>
     <div class="workspace">
@@ -44,8 +50,8 @@ app.innerHTML = `
       </section>
       <aside class="right-column">
         <section class="panel glass-panel" aria-labelledby="glasses-heading">
-          <header class="panel-head"><h2 id="glasses-heading">Glasses view</h2><span class="small" id="bridge-status">Preview</span></header>
-          <div class="lens" id="lens"></div>
+          <header class="panel-head"><h2 id="glasses-heading">Even G2</h2><span class="small" id="bridge-status">Preview</span></header>
+          <div class="lens-frame"><div class="lens" id="lens"></div></div>
           <div class="lens-controls">
             <button class="button compact" data-action="previous" aria-label="Previous change">↑</button>
             <button class="button compact" data-action="next" aria-label="Next change">↓</button>
@@ -103,10 +109,18 @@ function render() {
   el('activity-count').textContent = `${state.event.activities.length} activities`;
   el('change-count').textContent = `${state.changes.filter((item) => !['published', 'dismissed'].includes(item.status)).length} open`;
   const { rooms, equipment, activities } = state.event;
+  const active = state.changes.filter((item) => !['published', 'dismissed'].includes(item.status));
+  const attention = active.some((item) => item.status === 'blocked');
+  const eventHealth = el('event-health');
+  eventHealth.parentElement!.dataset.status = attention ? 'blocked' : active.length ? 'active' : 'clear';
+  eventHealth.textContent = attention ? 'Recovery needed' : active.length ? 'Crew coordinating' : 'Floor clear';
+  el('signal-changes').textContent = String(active.length).padStart(2, '0');
+  el('signal-impact').textContent = String(new Set(active.flatMap((item) => item.updates.map((update) => update.id))).size).padStart(2, '0');
+  el('signal-release').textContent = active.some((item) => item.status === 'ready') ? 'Ready' : active.length ? 'Waiting on crew' : state.changes.some((item) => item.status === 'published') ? 'Confirmed' : 'No pending update';
   const nameOf = (list: VenueItem[], id: string) => list.find((item) => item.id === id)?.name ?? 'Unassigned';
   const sorted = [...activities].sort((a, b) => a.start.localeCompare(b.start));
   el('schedule').innerHTML = sorted.map((item) => `
-    <div class="schedule-row"><time>${html(item.start)}</time><div><strong>${html(item.name)}</strong><span>${html(nameOf(rooms, item.roomId))} · ${html(item.duration)} min</span><span class="equipment">${html(nameOf(equipment, item.equipmentId))}</span></div></div>
+    <div class="schedule-row ${active.some((change) => change.updates.some((update) => update.id === item.id)) ? 'affected' : ''}"><time>${html(item.start)}</time><div><strong>${html(item.name)}</strong><span>${html(nameOf(rooms, item.roomId))} · ${html(item.duration)} min</span><span class="equipment">${html(nameOf(equipment, item.equipmentId))}</span></div></div>
   `).join('');
   el('changes').innerHTML = availableChanges().map((item) => changeCard(item, item.id === change?.id)).join('')
     || `<div class="empty"><span class="empty-icon" aria-hidden="true">✓</span><h3>Floor is clear</h3><p>Report an outage, room move, or delay to see who needs to act.</p>
@@ -117,7 +131,18 @@ function render() {
 }
 
 function changeCard(change: Change, current: boolean) {
-  const affected = change.updates.map((update) => state?.event.activities.find((item) => item.id === update.id)?.name || update.id);
+  const event = state!.event;
+  const affected = change.updates.map((update) => {
+    const activity = event.activities.find((item) => item.id === update.id);
+    const fallback = change.fallback?.spareId;
+    const assignment = (list: VenueItem[], id: string) => list.find((item) => item.id === id)?.name;
+    const next = update.start || (update.roomId && assignment(event.rooms, update.roomId)) || ((fallback || update.equipmentId) && assignment(event.equipment, (fallback || update.equipmentId)!));
+    return `<div class="impact-row"><b>${html(activity?.start)}</b><span>${html(activity?.name || update.id)}</span><strong>${html(next)}</strong></div>`;
+  }).join('');
+  const phase = change.status === 'pending' ? 0 : ['working', 'blocked'].includes(change.status) ? 1 : change.status === 'ready' ? 2 : 3;
+  const completed = change.status === 'published';
+  const steps = ['Decision', 'Crew readiness', 'Attendee update'].map((label, index) =>
+    `<li class="${completed || index < phase ? 'complete' : index === phase ? 'current' : ''}"><i aria-hidden="true">${completed || index < phase ? '✓' : index + 1}</i>${label}</li>`).join('');
   const statuses = change.tasks.map((task) => `<div class="task">
       <span class="task-mark ${task.done && change.status !== 'blocked' ? 'done' : ''}" aria-label="${task.done && change.status !== 'blocked' ? 'Ready' : 'Pending'}">${task.done && change.status !== 'blocked' ? '✓' : '·'}</span>
       <div><strong>${html(roleNames[task.role])}</strong><p>${html(task.instruction)}</p></div>
@@ -141,7 +166,8 @@ function changeCard(change: Change, current: boolean) {
   return `<article class="change-card ${current ? 'selected' : ''}" data-change="${html(change.id)}">
     <div class="change-meta"><span>CHANGE ${html(change.id)} · PLAN ${html(change.round ?? 1)}</span><span class="status ${html(change.status)}">${statusNames[change.status]}</span></div>
     <h3>${html(change.title)}</h3><p class="action-line">${html(change.action)}</p>
-    <div class="impact"><span>IMPACT</span><p>${affected.map(html).join(' · ')}</p></div>
+    <ol class="change-steps" aria-label="Change progress">${steps}</ol>
+    <div class="impact"><div class="impact-title"><span>AFFECTED ACTIVITIES</span><b>${change.updates.length}</b></div>${affected}</div>
     ${change.status === 'blocked' ? `<div class="fallback"><strong>${html(change.fallback?.action || 'No compatible spare available')}</strong>
       <p>Publication is paused. Crew will confirm again for an approved fallback.</p></div>` : `<div class="task-list">${statuses}</div>`}
     ${change.crewReceipt?.error ? `<p class="warning">${html(change.crewReceipt.error)}</p>` : ''}

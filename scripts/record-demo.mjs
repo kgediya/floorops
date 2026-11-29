@@ -8,6 +8,7 @@ const work = await mkdtemp(join(tmpdir(), 'floorops-video-'));
 const out = resolve('submission');
 const serverPort = Number(process.env.FLOOROPS_CAPTURE_PORT || 5183);
 const simulatorPort = Number(process.env.FLOOROPS_SIM_PORT || 9908);
+const targetOutput = process.env.FLOOROPS_CAPTURE_NAME || 'floorops-demo';
 const url = `http://127.0.0.1:${serverPort}`;
 const sim = `http://127.0.0.1:${simulatorPort}`;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -65,9 +66,22 @@ try {
   await page.getByRole('heading', { name: 'XDG Mumbai · XR Showcase' }).waitFor();
   await page.addStyleTag({ content: `
     #lens {position:relative}
-    #capture-glasses {position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain;background:#081009;border-radius:6px;filter:brightness(1.28);}
-    #capture-caption {position:fixed;z-index:20;bottom:26px;left:44px;right:44px;padding:18px 22px;border-radius:10px;background:#15251e;color:#e8f3e8;font-size:18px;line-height:1.3;box-shadow:0 8px 20px #0d1a1940;}
-    #capture-caption strong {margin-right:18px;font-size:14px;color:#b9e4af;}
+    #capture-glasses {position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain;background:#050d08;border-radius:6px;filter:brightness(1.38);}
+    #capture-caption {position:fixed;z-index:20;bottom:18px;left:35px;right:35px;min-height:54px;padding:15px 18px;display:flex;align-items:center;gap:16px;border:1px solid #3a5268;border-radius:10px;background:#101b2bf7;color:#e6edf7;font-size:17px;line-height:1.3;box-shadow:0 8px 30px #0008;}
+    #capture-caption strong {flex-shrink:0;font:700 12px ui-monospace,monospace;letter-spacing:.07em;color:#bff87e;}
+    #capture-splash {position:fixed;inset:0;z-index:19;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 55%,#213b4b,#0a101b 60%);color:#f4f8ff;}
+    #capture-splash::before {content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent 63px,#91bbd00e 64px),repeating-linear-gradient(0deg,transparent 0,transparent 63px,#91bbd00e 64px);mask-image:radial-gradient(ellipse,#000,transparent 80%);}
+    #capture-splash article {position:relative;animation:enter .55s ease-out both;max-width:880px;padding:20px}
+    #capture-splash .splash-label {font:700 16px ui-monospace,monospace;color:#c1f777;letter-spacing:.16em;}
+    #capture-splash h2 {font-size:94px;line-height:1.0;letter-spacing:-.075em;margin:17px 0;color:#f6f9ff;}
+    #capture-splash p {color:#b9c9dd;font-size:23px;}
+    #capture-splash .splash-flow {display:flex;justify-content:center;gap:22px;margin-top:39px;font:700 14px ui-monospace,monospace;color:#c5efa6;}
+    #capture-splash .splash-flow b {border:1px solid #455e69;background:#172b36;padding:10px 14px;border-radius:7px;}
+    #capture-focus {position:fixed;right:35px;top:255px;width:550px;z-index:18;padding:13px;border:1px solid #658374;border-radius:14px;background:#10221b;box-shadow:0 22px 70px #000c;animation:enter .24s ease-out both;}
+    #capture-focus p {font:700 11px ui-monospace,monospace;letter-spacing:.09em;color:#bdf691;margin-bottom:7px;}
+    #capture-focus img {display:block;width:100%;background:#010903;border:1px solid #304838;border-radius:8px;filter:brightness(1.50);}
+    #capture-focus[data-tap] {outline:3px solid #b8ee67;}
+    @keyframes enter {from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
   ` });
   await page.evaluate(() => {
     const screen = document.createElement('img');
@@ -85,6 +99,15 @@ try {
     const caption = document.createElement('aside');
     caption.id = 'capture-caption';
     document.body.append(caption);
+    const splash = document.createElement('div');
+    splash.id = 'capture-splash';
+    splash.innerHTML = '<article><div class="splash-label">XDG MUMBAI · EVENT OPERATIONS</div><h2>Two demos.<br>One failed kit.</h2><p>FloorOps for Even G2 and Telegram</p><div class="splash-flow"><b>ASSESS IMPACT</b><b>APPROVE A FIX</b><b>VERIFY DELIVERY</b></div></article>';
+    document.body.append(splash);
+    const focus = document.createElement('aside');
+    focus.id = 'capture-focus';
+    focus.hidden = true;
+    focus.innerHTML = '<p>EVEN HUB SIMULATOR · NATIVE DISPLAY</p><img alt="Official simulator framebuffer">';
+    document.body.append(focus);
   });
 
   async function screenshot() {
@@ -93,7 +116,21 @@ try {
     const base64 = Buffer.from(await response.arrayBuffer()).toString('base64');
     await page.locator('#capture-glasses').evaluate((image, value) => {
       image.src = `data:image/png;base64,${value}`;
+      document.querySelector('#capture-focus img').src = image.src;
     }, base64);
+  }
+
+  async function focus(on) {
+    await screenshot();
+    await page.locator('#capture-focus').evaluate((element, enabled) => { element.hidden = !enabled; }, on);
+  }
+
+  async function visibleTap() {
+    await page.locator('#capture-focus').evaluate((element) => element.setAttribute('data-tap', ''));
+    await sdkTap();
+    await sleep(450);
+    await page.locator('#capture-focus').evaluate((element) => element.removeAttribute('data-tap'));
+    await screenshot();
   }
 
   async function beat(heading, caption, narration, action) {
@@ -118,6 +155,7 @@ try {
 
   await beat('FLOOROPS', 'A casting kit goes down. An organizer needs to keep two demos on time.',
     'One casting kit goes down. Two demos depend on it. Floor Ops helps the roaming organizer recover before either demo has to move.');
+  await page.locator('#capture-splash').evaluate((element) => element.remove());
   await beat('01 / REPORT', 'One failed casting kit affects two scheduled demos. Telegram is simulated here.',
     'Cast Kit A fails on the demo floor. This local demo simulates Telegram, but the glasses shown at right are the official Even Hub simulator.',
     async () => {
@@ -129,8 +167,12 @@ try {
   await beat('02 / APPROVE', 'The G2 shows the spare and the affected demos. A simulator tap approves the plan.',
     'Floor Ops finds both demos that depend on the failed kit. The event lead sees the proposed spare and approves it with one tap on the glasses.',
     async () => {
-      await sdkTap();
+      await focus(true);
+      await sleep(1350);
+      await visibleTap();
       await waitFor(async () => (await state()).changes[0]?.status === 'working', 'simulator approval');
+      await sleep(950);
+      await focus(false);
     });
   await beat('03 / HANDLE A BLOCKER', 'The demo floor is briefed, but AV discovers that the first spare is unavailable.',
     'The floor crew briefs the teams, but AV reports that the first spare is also unavailable. Floor Ops pauses publication and finds another compatible kit that both demos can use.',
@@ -148,13 +190,17 @@ try {
   await beat('04 / APPROVE THE FALLBACK', 'The host taps on G2 to switch to Kit C. Prior crew confirmations expire.',
     'The lead taps again to use Cast Kit C. The floor crew has to confirm the new setup. A confirmation for the old plan cannot approve the new one.',
     async () => {
-      await sdkTap();
+      await focus(true);
+      await sleep(1450);
+      await visibleTap();
       await waitFor(async () => (await state()).changes[0]?.round === 2, 'simulator fallback approval');
       const old = await fetch(`${url}/api/change/1/ack`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role: 'floor', round: 1 }),
       });
       if (old.status !== 409) throw new Error('Server accepted a superseded confirmation.');
+      await sleep(1000);
+      await focus(false);
     });
   await beat('05 / CLOSE THE LOOP', 'Both roles confirm the new plan. A final G2 tap authorizes the attendee update.',
     'AV confirms Kit C and the floor crew confirms both teams know the new setup. The organizer taps to publish. The attendee update happens only once the crew is ready.',
@@ -164,10 +210,12 @@ try {
       await page.locator('.task').filter({ hasText: 'demo teams' }).getByRole('button', { name: 'Confirm' }).click();
       await waitFor(async () => (await state()).changes[0].status === 'ready', 'crew readiness');
       await sleep(1500);
-      await screenshot();
+      await focus(true);
       await sleep(1800);
-      await sdkTap();
+      await visibleTap();
       await waitFor(async () => (await state()).changes[0].status === 'published', 'simulator publication');
+      await sleep(1000);
+      await focus(false);
     });
   if ((await state()).event.activities.filter((item) => item.equipmentId === 'caster-c').length !== 2) {
     throw new Error('Published change did not apply to both demos.');
@@ -187,10 +235,10 @@ try {
     ...clip.flatMap(({ filename }) => ['-i', filename]),
     '-filter_complex', filters.join(';'), '-map', '0:v:0', '-map', '[narration]',
     '-c:v', 'libx264', '-crf', '22', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest',
-    '-movflags', '+faststart', join(out, 'floorops-demo.mp4'),
+    '-movflags', '+faststart', join(out, `${targetOutput}.mp4`),
   ]);
-  const duration = run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(out, 'floorops-demo.mp4')]).trim();
-  console.log(`Recorded ${duration}s in submission/floorops-demo.mp4`);
+  const duration = run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(out, `${targetOutput}.mp4`)]).trim();
+  console.log(`Recorded ${duration}s in submission/${targetOutput}.mp4`);
 } finally {
   if (context) await context.close();
   if (browser) await browser.close();
